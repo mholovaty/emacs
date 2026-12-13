@@ -453,6 +453,7 @@ Presents matches via completing-read, then opens the selected doc in eww."
   )
 
 ;; eglot + python
+;; npm install -g pyright, symlinked into ~/.local/bin (Emacs' PATH lacks nvm's bin)
 ;; pip install pyright ruff
 ;; There might be ruff-lsp version incompatibility.
 ;;   pip3 install --user --break-system-packages \
@@ -460,8 +461,11 @@ Presents matches via completing-read, then opens the selected doc in eww."
 ;;      "lsprotocol==2023.0.0" \
 ;;      "ruff"
 (with-eval-after-load 'eglot
-  (add-to-list 'eglot-server-programs
-               '((python-mode python-ts-mode) . ("pyright-langserver" "--stdio")))
+  ;; setq-default: this runs when eglot first loads, maybe inside a buffer whose
+  ;; .dir-locals.el set a buffer-local `eglot-server-programs' (a project venv).
+  (setq-default eglot-server-programs
+                (cons '((python-mode python-ts-mode) . ("pyright-langserver" "--stdio"))
+                      (default-value 'eglot-server-programs)))
   (set-face-attribute 'eglot-highlight-symbol-face nil
                       :background "#1c4a6e" :bold nil)
   (keymap-set eglot-mode-map "C-c a" #'eglot-code-actions)
@@ -528,8 +532,11 @@ Presents matches via completing-read, then opens the selected doc in eww."
   :ensure nil  ;; bundled with dap-mode, not a separate package
   :after dap-mode
   :config
-  (setq dap-python-debugger 'debugpy
-	dap-python-executable "python3"))
+  ;; setq-default: dap-python loads lazily inside a buffer whose .dir-locals.el may
+  ;; already have set a buffer-local `dap-python-executable' (a project venv);
+  ;; plain setq would overwrite that local value.
+  (setq-default dap-python-debugger 'debugpy
+                dap-python-executable "python3"))
 
 ;; hs-minor-mode
 ;; clickable ▾/▸ fold markers in the fringe on every foldable block
