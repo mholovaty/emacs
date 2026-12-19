@@ -339,6 +339,39 @@ Presents matches via completing-read, then opens the selected doc in eww."
   (global-diff-hl-mode)
   (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh))
 
+;; GitHub PRs from magit: forge (PR/issue lists, checkout, merge) and
+;; pr-review (inline review comments, approve/request changes).
+;; Both authenticate through ghub; instead of an authinfo token, reuse
+;; the `gh' CLI login for github.com (cached per session).
+(defvar my/gh-token nil)
+(defvar my/gh-login nil)
+
+(defun my/gh-github-host-p (host)
+  (or (null host) (string-match-p "\\`\\(api\\.\\)?github\\.com\\(/\\|\\'\\)" host)))
+
+(defun my/gh-output (&rest args)
+  (with-temp-buffer
+    (when (eq 0 (apply #'process-file "gh" nil t nil args))
+      (let ((s (string-trim (buffer-string))))
+        (unless (string-empty-p s) s)))))
+
+(defun my/ghub-token-from-gh (host &rest _)
+  (when (my/gh-github-host-p host)
+    (or my/gh-token (setq my/gh-token (my/gh-output "auth" "token")))))
+
+(defun my/ghub-username-from-gh (host &optional forge)
+  (when (and (memq forge '(nil github)) (my/gh-github-host-p host))
+    (or my/gh-login (setq my/gh-login (my/gh-output "api" "user" "--jq" ".login")))))
+
+(with-eval-after-load 'ghub
+  (advice-add 'ghub--token :before-until #'my/ghub-token-from-gh)
+  (advice-add 'ghub--username :before-until #'my/ghub-username-from-gh))
+
+(use-package forge
+  :after magit)
+
+(use-package pr-review)
+
 ;; dired-mode
 ;; Hide dired details by default
 (add-hook 'dired-mode-hook
@@ -499,7 +532,7 @@ Presents matches via completing-read, then opens the selected doc in eww."
           (goto-char (min p (point-max))))))))
 
 ;; Make sure Emacs recognizes project roots
-(setq project-vc-extra-root-markers '("pyproject.toml" "setup.py" "requirements.txt"))
+(setq project-vc-extra-root-markers '("pyproject.toml" "requirements.txt"))
 
 ;; Python Debug server
 ;; pip install debugpy
