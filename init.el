@@ -82,6 +82,9 @@
 ;; Disable tool bar
 (tool-bar-mode -1)
 
+;; Tab bar (always shown, even with a single tab)
+(tab-bar-mode 1)
+
 ;; Backup directory
 (setq
  backup-by-copying t
