@@ -16,7 +16,13 @@ I was merging a GitHub PR from its topic buffer (`M`, then `a` for API, then `r`
 
    It looks like the callback in the GitHub `forge--merge-pullreq` is `(lambda () ...)`, while `forge--pull` calls it with `repo`. If so, the post-merge cleanup never runs.
 
-A possible patch against main (d4b3d19) is below. It byte-compiles cleanly. With the equivalent of the first hunk as a local override, my merge went through. I haven't exercised the second hunk yet:
+3. With that fixed too, a squash merge of a PR whose branch I had checked out went through, but the cleanup then failed:
+
+       Git error: the branch 'feat/game-vocabulary' is not fully merged
+
+   The cleanup uses `git branch -d`, which I think will always refuse after a squash or rebase merge. One option would be `-D` only when the local branch is exactly the head that was merged.
+
+A possible patch against main (d4b3d19) is below. It byte-compiles cleanly. I've been running the equivalent as local overrides. The first two hunks worked in real merges. I've only checked the third against the leftover branch, not in a fresh merge:
 
 <details><summary>patch</summary>
 
@@ -39,10 +45,10 @@ index c8e24a5..424f1aa 100644
  
  (defun forge-select-merge-method ()
 diff --git a/lisp/forge-github.el b/lisp/forge-github.el
-index 7d9b1fc..4a88cfc 100644
+index 7d9b1fc..74e33ad 100644
 --- a/lisp/forge-github.el
 +++ b/lisp/forge-github.el
-@@ -1417,7 +1417,7 @@
+@@ -1417,14 +1417,17 @@
      (lambda (_)
        (forge--pull
         repo
@@ -51,6 +57,17 @@ index 7d9b1fc..4a88cfc 100644
           (when-let* ((branch (or (forge--pullreq-branch-active topic)
                                   (forge--branch-pullreq topic)))
                       (upstream (magit-get-local-upstream-branch branch))
+                      (remote (oref repo remote)))
+            (magit-call-git "checkout" upstream)
+            (magit-call-git "pull" "--ff-only" remote (magit-pull-arguments))
+-           (magit-call-git "branch" "-d" branch)
++           (magit-call-git "branch"
++                           (if (and hash (equal (magit-rev-parse branch) hash))
++                               "-D" "-d")
++                           branch)
+            (forge-refresh-buffer)))))))
+ 
+ ;;; _
 ```
 </details>
 
