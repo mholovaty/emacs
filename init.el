@@ -75,6 +75,15 @@
   (global-eldoc-mode -1)
   (add-hook 'eglot-managed-mode-hook (lambda () (eldoc-mode -1))))
 
+;; WSLg loses copies made by Wayland (pgtk) Emacs: hand them to Windows directly
+(when (and (eq window-system 'pgtk) (executable-find "clip.exe"))
+  (setq interprogram-cut-function
+        (lambda (text)
+          (let ((coding-system-for-write 'utf-16le)
+                (default-directory "/"))
+            (call-process-region (substring-no-properties text)
+                                 nil "clip.exe" nil 0)))))
+
 ;; Enable full color support if env variable is set
 ;; (when (string= (getenv "COLORTERM") "truecolor")
 ;;   (set-terminal-coding-system 'utf-8))
