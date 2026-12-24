@@ -30,3 +30,4 @@ ebuild-mode/
 /tutorial/
 /tree-sitter/
 /emacs-libvterm/
+forge-database.sqlite
