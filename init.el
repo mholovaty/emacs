@@ -70,12 +70,14 @@
 ;; Enable mouse and copy&paste if in terminal
 (when (not (display-graphic-p))
   (xterm-mouse-mode t)
-  (xclip-mode t)
+  ;; Under WSL, config/wsl-clipboard.el does copy and paste everywhere.
+  (unless (bound-and-true-p my/wsl-p)
+    (xclip-mode t))
   (global-company-mode -1)
   (global-eldoc-mode -1)
   (add-hook 'eglot-managed-mode-hook (lambda () (eldoc-mode -1))))
 
-;; Copy and paste in Wayland (pgtk) Emacs under WSLg: config/wsl-clipboard.el
+;; Copy and paste with Windows under WSL: config/wsl-clipboard.el
 
 ;; Enable full color support if env variable is set
 ;; (when (string= (getenv "COLORTERM") "truecolor")
