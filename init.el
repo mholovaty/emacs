@@ -626,6 +626,23 @@ Presents matches via completing-read, then opens the selected doc in eww."
 ;; hard-code black background
 ;; (set-background-color "black")
 
+;; LaTeX formulas in org-mode
+(use-package org-fragtog
+  :ensure t
+  :hook (org-mode . org-fragtog-mode))
+
+;; crisp SVG; needs dvisvgm and Emacs with SVG support
+(setq org-preview-latex-default-process 'dvisvgm)
+
+;; WSLg reports a 0 mm tall monitor, so Org's DPI calculation divides by zero
+;; and every preview fails with "Arithmetic overflow error".  Assume 96 DPI.
+(defun my/org-display-dpi-fallback (fn &rest args)
+  "Call FN with ARGS, or return 96 if the display's physical size is unknown."
+  (if (and (display-graphic-p) (memql (display-mm-height) '(0 nil)))
+      96
+    (apply fn args)))
+(advice-add 'org--get-display-dpi :around #'my/org-display-dpi-fallback)
+
 ;; custom generated
 (custom-set-variables
  ;; custom-set-variables was added by Custom.
@@ -642,9 +659,9 @@ Presents matches via completing-read, then opens the selected doc in eww."
 		  flymake-json free-keys gdscript-mode geiser
 		  gnu-elpa-keyring-update go-mode imenu-list json-mode
 		  lsp-mode lsp-ui magit markdown-mode meson-mode
-		  multiple-cursors neotree outshine paredit persp-mode
-		  python-mode vlf vterm w3m which-key xclip yaml-mode
-		  yasnippet-snippets ztree)))
+		  multiple-cursors neotree org-fragtog outshine
+		  paredit persp-mode python-mode vlf vterm w3m
+		  which-key xclip yaml-mode yasnippet-snippets ztree)))
 
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
